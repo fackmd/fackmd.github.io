@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="65%">
+      <stop offset="0" stop-color="#c22a2a"/>
+      <stop offset="0.55" stop-color="#7a1218"/>
+      <stop offset="1" stop-color="#2a0508"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe9a8"/>
+      <stop offset="1" stop-color="#ffb347"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="212" fill="none" stroke="#ffd166" stroke-opacity="0.85" stroke-width="9"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#ffd166" stroke-opacity="0.45" stroke-width="3"/>
+  <g stroke-linecap="round">
+    <g transform="translate(256 170)" stroke="#ffd166" stroke-width="4">
+      <line x1="0" y1="-14" x2="0" y2="-52"/><line x1="10" y1="-10" x2="37" y2="-37"/><line x1="14" y1="0" x2="52" y2="0"/>
+      <line x1="10" y1="10" x2="37" y2="37"/><line x1="0" y1="14" x2="0" y2="52"/><line x1="-10" y1="10" x2="-37" y2="37"/>
+      <line x1="-14" y1="0" x2="-52" y2="0"/><line x1="-10" y1="-10" x2="-37" y2="-37"/>
+      <circle cx="0" cy="0" r="6" fill="#fff3c4" stroke="none"/>
+    </g>
+    <g transform="translate(158 150)" stroke="#ff8a6b" stroke-width="4">
+      <line x1="0" y1="-10" x2="0" y2="-36"/><line x1="8" y1="-7" x2="28" y2="-26"/><line x1="10" y1="0" x2="36" y2="0"/>
+      <line x1="8" y1="7" x2="28" y2="26"/><line x1="0" y1="10" x2="0" y2="36"/><line x1="-8" y1="7" x2="-28" y2="26"/>
+      <line x1="-10" y1="0" x2="-36" y2="0"/><line x1="-8" y1="-7" x2="-28" y2="-26"/>
+      <circle cx="0" cy="0" r="5" fill="#fff3c4" stroke="none"/>
+    </g>
+    <g transform="translate(354 150)" stroke="#ffe9b0" stroke-width="4">
+      <line x1="0" y1="-10" x2="0" y2="-36"/><line x1="8" y1="-7" x2="28" y2="-26"/><line x1="10" y1="0" x2="36" y2="0"/>
+      <line x1="8" y1="7" x2="28" y2="26"/><line x1="0" y1="10" x2="0" y2="36"/><line x1="-8" y1="7" x2="-28" y2="26"/>
+      <line x1="-10" y1="0" x2="-36" y2="0"/><line x1="-8" y1="-7" x2="-28" y2="-26"/>
+      <circle cx="0" cy="0" r="5" fill="#fff3c4" stroke="none"/>
+    </g>
+  </g>
+  <text x="256" y="336" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="118" fill="url(#gold)">2027</text>
+  <text x="256" y="406" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="30" letter-spacing="6" fill="#ffe9be">NEW YEAR</text>
+</svg>
