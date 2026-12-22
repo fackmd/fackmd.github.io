@@ -1,0 +1,15 @@
+{
+  "name": "烟火新年 · 和好朋友一起跨年",
+  "short_name": "烟火新年",
+  "description": "和好友在同一个房间看在线、发公屏祝福、一起放烟花，共同倒数迎接新年。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#140407",
+  "theme_color": "#7a0b12",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
