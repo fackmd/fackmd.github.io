@@ -9,6 +9,7 @@
   var BROKER = 'wss://broker.emqx.io:8084/mqtt';
   var TOPIC_ROOT = 'xinnian2027/v1';
   var REG_ROOT = TOPIC_ROOT + '/rooms';
+  var ROLLCALL_TOPIC = TOPIC_ROOT + '/rollcall';
   var PREF_KEY = 'xn27_voice_rooms';
   var ICE = [
     { urls: 'stun:stun.cloudflare.com:3478' },
@@ -17,7 +18,7 @@
   ];
 
   var uid = '', myName = '好友';
-  var room = '', base = '', client = null, connected = false;
+  var room = '', base = '', client = null, connected = false, lastRoll = 0;
   var inVoice = false, muted = false, localStream = null;
   var pcs = {};         // uid -> { pc, audio, pendingIce: [], hasRemote: false, name: '' }
   var voicePeers = {};  // uid -> { name }
@@ -62,7 +63,7 @@
     savePrefs(m);
     if (r === room) {
       applyRoomVoice();
-      announceRegistry();
+      announceRegistry(true);
       renderUI();
     }
   }
@@ -183,20 +184,20 @@
       var r = String(inp.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
       cb.checked = voiceEnabled(r.length >= 4 ? r : room);
     }
-    function syncCheckFor(inputId, checkboxId) {
-      var inp = $(inputId), cb = $(checkboxId);
-      if (!inp || !cb) return;
-      var r = String(inp.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
-      if (r.length >= 4) cb.checked = voiceEnabled(r);
-    }
     // 打开弹窗时同步勾选状态
     var btnRoom = $('btnRoom');
     if (btnRoom) btnRoom.addEventListener('click', function () { setTimeout(function () { syncCheck('rmInput', 'rmVoice'); }, 0); });
     var btnMe = $('btnMe');
     if (btnMe) btnMe.addEventListener('click', function () { setTimeout(function () { syncCheck('obRoom', 'obVoice'); }, 0); });
     var obRoom = $('obRoom'), rmInput = $('rmInput');
-    if (obRoom) obRoom.addEventListener('input', function () { syncCheckFor('obRoom', 'obVoice'); });
+    if (obRoom) obRoom.addEventListener('input', function () { syncCheck('obRoom', 'obVoice'); syncCheckFor('obRoom', 'obVoice'); });
     if (rmInput) rmInput.addEventListener('input', function () { syncCheckFor('rmInput', 'rmVoice'); });
+    function syncCheckFor(inputId, checkboxId) {
+      var inp = $(inputId), cb = $(checkboxId);
+      if (!inp || !cb) return;
+      var r = String(inp.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+      if (r.length >= 4) cb.checked = voiceEnabled(r);
+    }
     // 页面上没有弹窗时（脚本加载顺序）稍后再试
     if (!document.getElementById('obVoice')) {
       var tries = 0;
@@ -261,11 +262,17 @@
     if (!client || !client.connected) return;
     try { client.publish(topic, JSON.stringify(obj), { qos: 0 }); } catch (e) {}
   }
-  function announceRegistry() {
+  function announceRegistry(force) {
     if (!room) return;
-    pub(REG_ROOT + '/' + room, {
-      room: room, voice: voiceEnabled(room), uid: uid, name: myName, ts: Date.now()
+    var payload = JSON.stringify({
+      v: 2, room: room, voice: voiceEnabled(room), uid: uid, name: myName, ts: Date.now()
     });
+    if (client && client.connected) {
+      try {
+        // 重要时机用 QoS1 发送：管理员用持久会话订阅，离线期间创建的房间会在管理员上线时补发给他
+        client.publish(REG_ROOT + '/' + room, payload, { qos: force ? 1 : 0, retain: true });
+      } catch (e) {}
+    }
   }
   function connect() {
     if (!window.mqtt) return;
@@ -283,8 +290,8 @@
     c.on('connect', function () {
       if (c !== client) return;
       connected = true;
-      c.subscribe([base + '/voice', base + '/room'], { qos: 0 }, function () {
-        announceRegistry();
+      c.subscribe([base + '/voice', base + '/room', ROLLCALL_TOPIC], { qos: 0 }, function () {
+        announceRegistry(true);
         if (inVoice) pub(base + '/voice', { t: 'hello', from: uid, name: myName, ts: Date.now() });
       });
     });
@@ -300,6 +307,13 @@
     var data = null;
     if (text) { try { data = JSON.parse(text); } catch (e) { data = null; } }
     if (!data) return;
+    if (topic === ROLLCALL_TOPIC) {
+      if (Date.now() - lastRoll > 1200) {
+        lastRoll = Date.now();
+        announceRegistry(true);
+      }
+      return;
+    }
     if (topic === base + '/room') {
       if (data.cmd === 'dissolve') leaveVoice(false);
       return;
@@ -494,6 +508,9 @@
       applyRoomVoice();
       connect();
     }
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && room) announceRegistry(true);
+    });
     if (roomWatch) clearInterval(roomWatch);
     roomWatch = setInterval(function () {
       var r = readRoom();
@@ -504,6 +521,7 @@
         applyRoomVoice();
         renderUI();
         connect();
+        setTimeout(function () { announceRegistry(true); }, 800);
       }
     }, 1200);
   }
