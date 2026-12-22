@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7a0b12">
+<title>管理员控制台 · 烟火新年</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#fff3df;
+  background:radial-gradient(1000px 560px at 85% -10%,rgba(255,96,64,.28),transparent 62%),radial-gradient(800px 500px at 0% 10%,rgba(255,184,64,.13),transparent 58%),#140407;
+  padding:16px;padding-top:calc(16px + env(safe-area-inset-top))}
+.wrap{max-width:720px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+h1{font-size:20px;margin:0;color:#ffe29a;letter-spacing:1px}
+h1 span{font-size:12px;color:#d8b3a3;font-weight:400;letter-spacing:0;display:block;margin-top:2px}
+.link{color:#ffd166;font-size:13px;text-decoration:none}
+.card{background:linear-gradient(160deg,rgba(64,12,18,.88),rgba(32,7,11,.92));border:1px solid rgba(255,209,102,.26);border-radius:18px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:15px;color:#ffe9c7;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.count{font-size:11px;color:#ffd166;background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.28);border-radius:999px;padding:2px 9px;font-weight:400}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:#d8b3a3;margin-bottom:6px;letter-spacing:1px}
+.field input{width:100%;background:rgba(0,0,0,.32);border:1px solid rgba(255,209,102,.26);color:#fff3df;border-radius:13px;padding:12px 14px;font-size:16px;outline:none}
+.field input:focus{border-color:rgba(255,209,102,.7)}
+.btn{appearance:none;border:1px solid rgba(255,209,102,.4);background:rgba(255,255,255,.06);color:#fff3df;font-size:14px;font-weight:600;padding:10px 16px;border-radius:999px;cursor:pointer}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,#ffe08a,#ff9a3c);color:#4b0b0b;border-color:transparent}
+.btn.danger{border-color:rgba(255,90,77,.55);color:#ffb3a8;background:rgba(255,90,77,.1)}
+.btn.block{width:100%;padding:13px}
+.btn.small{font-size:12px;padding:6px 12px}
+.hint{font-size:11px;color:#c9a698;line-height:1.7;margin:10px 0 0}
+.status{font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.15);color:#d8b3a3;white-space:nowrap}
+.status.on{color:#a7f3c0;border-color:rgba(74,222,128,.4);background:rgba(74,222,128,.08)}
+.status.warn{color:#ffd166;border-color:rgba(255,209,102,.4)}
+.status.bad{color:#ff9b9b;border-color:rgba(255,90,77,.45)}
+.friend{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);margin-bottom:6px}
+.av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.3);flex-shrink:0}
+.f-info{flex:1;min-width:0}
+.f-name{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-sub{font-size:11px;color:#d8b3a3;margin-top:1px}
+.dot{color:#a7f3c0;font-size:11px;white-space:nowrap}
+.msg{position:relative;padding:9px 11px 9px 14px;border-radius:12px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);margin-bottom:8px}
+.msg::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--c,#ffd166)}
+.m-head{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:3px;flex-wrap:wrap}
+.m-name{font-weight:700;color:var(--c,#ffd166)}
+.m-time{color:#d8b3a3;font-size:11px;margin-left:auto;white-space:nowrap}
+.m-text{font-size:14px;line-height:1.6;word-break:break-word;white-space:pre-wrap}
+.m-del{appearance:none;border:none;background:transparent;color:#d8b3a3;font-size:13px;cursor:pointer;padding:0 2px;line-height:1}
+.empty{padding:14px 10px;border-radius:12px;border:1px dashed rgba(255,209,102,.26);color:#d8b3a3;font-size:13px;text-align:center}
+.composer{display:flex;gap:8px;margin-top:8px}
+.composer input{flex:1;min-width:0;background:rgba(0,0,0,.32);border:1px solid rgba(255,209,102,.26);color:#fff3df;border-radius:999px;padding:11px 14px;font-size:15px;outline:none}
+.composer input:focus{border-color:rgba(255,209,102,.7)}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:130;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:max-content;max-width:92vw}
+.toast{background:rgba(28,6,10,.96);border:1px solid rgba(255,209,102,.42);color:#fff3df;padding:9px 16px;border-radius:999px;font-size:13px;box-shadow:0 8px 26px rgba(0,0,0,.4);max-width:92vw;text-align:center}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🛡️ 管理员控制台<span>烟火新年 · 管理公屏与在线成员</span></h1>
+    <a class="link" href="/" target="_blank" rel="noopener">打开网页版 ↗</a>
+  </header>
+
+  <section id="loginView" class="card">
+    <h2>管理员登录</h2>
+    <div class="field">
+      <label for="roomInput">房间号</label>
+      <input id="roomInput" type="text" maxlength="8" placeholder="2027" autocapitalize="characters" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="codeInput">管理员口令</label>
+      <input id="codeInput" type="password" maxlength="32" placeholder="输入管理员口令" autocomplete="off">
+    </div>
+    <button id="loginBtn" class="btn primary block" type="button">进入控制台</button>
+    <p class="hint">默认管理员口令是 <b style="color:#ffd166">2027</b>（可在网页源码顶部修改）。登录后你会以「管理员」身份出现在房间在线列表里，可以删除任意祝福、清空公屏、发布公告。<br>说明：口令在浏览器本地校验，适合朋友之间使用，不是高强度安全防护。</p>
+  </section>
+
+  <div id="consoleView" class="hidden">
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div><b style="color:#ffe9c7">房间 <span id="roomLabel">2027</span></b><div style="font-size:11px;color:#d8b3a3;margin-top:2px">管理员在线时，普通用户会在在线列表里看到「管理员」</div></div>
+      <div style="display:flex;align-items:center;gap:8px"><span id="connPill" class="status warn">连接中…</span><button id="logoutBtn" class="btn small" type="button">退出</button></div>
+    </div>
+
+    <section class="card">
+      <h2>🟢 在线成员 <span class="count" id="onlineCount">0 人</span></h2>
+      <div id="friendList"></div>
+    </section>
+
+    <section class="card">
+      <h2>📮 公屏管理 <span class="count" id="msgCount">0 条</span>
+        <button id="clearBtn" class="btn small danger" type="button" style="margin-left:auto">清空公屏</button>
+      </h2>
+      <div id="msgList"></div>
+    </section>
+
+    <section class="card">
+      <h2>📢 发布管理员公告</h2>
+      <div class="composer">
+        <input id="noticeInput" type="text" maxlength="40" placeholder="写一条公告，会以「管理员」名义发到公屏…" autocomplete="off">
+        <button id="noticeBtn" class="btn primary" type="button">发布</button>
+      </div>
+      <p class="hint">公告和普通祝福都会显示在同一个公屏里，最多 40 字。</p>
+    </section>
+  </div>
+</div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script>
+/* ===== 配置 ===== */
+var ADMIN_CODE = '2027';
+var BROKER = 'wss://broker.emqx.io:8084/mqtt';
+var TOPIC_ROOT = 'xinnian2027/v1';
+var KEEP_DAYS = 7;
+
+/* 加载 MQTT 客户端（多 CDN 回退） */
+(function () {
+  var urls = [
+    'https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js',
+    'https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js',
+    'https://fastly.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js'
+  ];
+  for (var i = 0; i < urls.length && !window.mqtt; i++) {
+    document.write('<scr' + 'ipt src="' + urls[i] + '"><\/scr' + 'ipt>');
+  }
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var EMOJIS = ['🎆', '🧨', '🎇', '🧧', '✨', '🎉', '🥳', '🍊', '🍓', '🌟', '🎁', '🏮', '🕯️', '🍡', '🐉', '❤️'];
+  var COLORS = ['#ff6b6b', '#ffd166', '#4ecdc4', '#a78bfa', '#f472b6', '#fb923c', '#34d399', '#60a5fa'];
+  var room = '2027', base = '', client = null, heartbeat = null, prune = null;
+  var me = { uid: '', name: '管理员', emoji: '🧧', plat: 'web', admin: true };
+  var friends = new Map(), msgs = new Map(), snapSeen = {};
+  var joinedAt = Date.now(), clearArmed = false, clearTimer = null;
+
+  function toast(msg) {
+    var box = $('toasts'); if (!box) return;
+    var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+    box.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 2500);
+  }
+  function sanitizeRoom(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); }
+  function clamp(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max); }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmtTime(ts) {
+    var d = new Date(ts), n = new Date();
+    var hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    return d.toDateString() === n.toDateString() ? hm : (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm;
+  }
+  function colorOf(uid) {
+    var h = 0, s = String(uid || '');
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return COLORS[h % COLORS.length];
+  }
+  function setConn(state) {
+    var el = $('connPill'); el.className = 'status';
+    if (state === 'on') { el.classList.add('on'); el.textContent = '🟢 已连接'; }
+    else if (state === 'connecting') { el.classList.add('warn'); el.textContent = '连接中…'; }
+    else if (state === 'reconnecting') { el.classList.add('warn'); el.textContent = '重连中…'; }
+    else { el.classList.add('bad'); el.textContent = '🔴 离线'; }
+  }
+
+  // ====== 登录 ======
+  function login() {
+    var r = sanitizeRoom($('roomInput').value) || '2027';
+    if (r.length < 4) { toast('房间号至少 4 位字母或数字'); return; }
+    if ($('codeInput').value !== ADMIN_CODE) { toast('管理员口令不正确'); $('codeInput').value = ''; $('codeInput').focus(); return; }
+    room = r; base = TOPIC_ROOT + '/r/' + room;
+    me.uid = 'admin_' + room + '_' + Math.random().toString(36).slice(2, 6);
+    $('loginView').classList.add('hidden');
+    $('consoleView').classList.remove('hidden');
+    $('roomLabel').textContent = room;
+    renderAll();
+    connect();
+  }
+  function logout() {
+    leavePresence();
+    try { if (client) client.end(true); } catch (e) {}
+    client = null;
+    if (heartbeat) { clearInterval(heartbeat); heartbeat = null; }
+    if (prune) { clearInterval(prune); prune = null; }
+    friends.clear(); msgs.clear(); snapSeen = {}; renderFriends(); renderMsgs();
+    $('consoleView').classList.add('hidden');
+    $('loginView').classList.remove('hidden');
+    $('codeInput').value = '';
+  }
+
+  // ====== MQTT ======
+  function connect() {
+    if (!window.mqtt) { setConn('bad'); toast('实时组件加载失败，请刷新重试'); return; }
+    setConn('connecting');
+    var opts = {
+      clientId: 'xn27admin_' + me.uid,
+      keepalive: 30, reconnectPeriod: 3000, connectTimeout: 12000, clean: true, protocolVersion: 4,
+      will: { topic: base + '/p/' + me.uid, payload: JSON.stringify({ uid: me.uid, online: false, ts: Date.now() }), qos: 0, retain: true }
+    };
+    var c;
+    try { c = mqtt.connect(BROKER, opts); } catch (e) { setConn('bad'); toast('无法连接实时服务'); return; }
+    client = c;
+    c.on('connect', function () {
+      if (c !== client) return;
+      setConn('on');
+      c.subscribe([base + '/p/+', base + '/b/+', base + '/h/+', base + '/hi', base + '/sync'], { qos: 0 }, function () {
+        pubPresence();
+        try {
+          c.publish(base + '/hi', JSON.stringify({ uid: me.uid, ts: Date.now() }), { qos: 0 });
+          c.publish(base + '/sync', JSON.stringify({ uid: me.uid, reqId: room + '_admin_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6), ts: Date.now() }), { qos: 0 });
+        } catch (e) {}
+      });
+      if (heartbeat) clearInterval(heartbeat);
+      heartbeat = setInterval(pubPresence, 15000);
+    });
+    c.on('reconnect', function () { if (c === client) setConn('reconnecting'); });
+    c.on('close', function () { if (c === client) setConn('reconnecting'); });
+    c.on('offline', function () { if (c === client) setConn('bad'); });
+    c.on('error', function () {});
+    c.on('message', function (topic, payload) { if (c === client) onMessage(topic, payload); });
+    if (prune) clearInterval(prune);
+    prune = setInterval(function () {
+      var changed = false, now = Date.now();
+      friends.forEach(function (f, uid) {
+        if (uid !== me.uid && now - (f.lastSeen || 0) > 60000) { friends.delete(uid); changed = true; }
+      });
+      if (changed) renderFriends();
+    }, 8000);
+  }
+  function pubPresence() {
+    if (!client || !client.connected) return;
+    try {
+      client.publish(base + '/p/' + me.uid, JSON.stringify({
+        uid: me.uid, name: me.name, emoji: me.emoji, plat: 'web', admin: true, joined: joinedAt, ts: Date.now()
+      }), { retain: true, qos: 0 });
+    } catch (e) {}
+  }
+  function leavePresence() {
+    if (!client || !client.connected) return;
+    try {
+      client.publish(base + '/p/' + me.uid, JSON.stringify({ uid: me.uid, online: false, ts: Date.now() }), { retain: true, qos: 0 });
+    } catch (e) {}
+  }
+  function topMsgs(n) {
+    var arr = [];
+    msgs.forEach(function (m) { arr.push(m); });
+    arr.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+    return arr.slice(Math.max(0, arr.length - n));
+  }
+  function scheduleSnapshot(reqId) {
+    var snap = topMsgs(80);
+    if (!snap.length) return;
+    setTimeout(function () {
+      if (!client || !client.connected) return;
+      if (snapSeen[reqId] && snapSeen[reqId] >= snap.length) return;
+      try {
+        client.publish(base + '/h/' + reqId, JSON.stringify({ from: me.uid, n: snap.length, msgs: snap }), { qos: 0 });
+      } catch (e) {}
+    }, 220 + Math.random() * 500);
+  }
+  function onMessage(topic, payload) {
+    var text = payload ? payload.toString('utf8') : '';
+    var data = null;
+    if (text) { try { data = JSON.parse(text); } catch (e) { data = null; } }
+
+    if (topic.indexOf(base + '/p/') === 0) {
+      if (!data || data.online === false) {
+        var uid = data && data.uid ? data.uid : topic.slice((base + '/p/').length);
+        if (friends.delete(uid)) renderFriends();
+        return;
+      }
+      if (!data.uid || data.uid === me.uid) return;
+      if (Date.now() - (data.ts || 0) > 60000) { friends.delete(data.uid); renderFriends(); return; }
+      data.lastSeen = Date.now();
+      data.name = clamp(data.name, 12) || '好友';
+      data.plat = data.plat || 'web';
+      if (EMOJIS.indexOf(data.emoji) < 0) data.emoji = '✨';
+      friends.set(data.uid, data);
+      renderFriends();
+      return;
+    }
+
+    if (topic.indexOf(base + '/b/') === 0) {
+      var bid = data && data.id ? data.id : topic.slice((base + '/b/').length);
+      if (!text || !data) { if (bid && msgs.delete(bid)) { renderMsgs(); } return; }
+      if (!data.id) data.id = bid;
+      data.name = clamp(data.name, 12) || '好友';
+      data.text = clamp(data.text, 40);
+      data.ts = Number(data.ts) || Date.now();
+      if (!data.text) return;
+      if (Date.now() - data.ts > KEEP_DAYS * 86400000) return;
+      msgs.set(data.id, data);
+      renderMsgs();
+      return;
+    }
+
+    if (topic === base + '/hi') {
+      if (!data || !data.uid || data.uid === me.uid) return;
+      setTimeout(pubPresence, 50 + Math.random() * 200);
+      return;
+    }
+    if (topic === base + '/sync') {
+      if (!data || !data.uid || data.uid === me.uid || !data.reqId) return;
+      scheduleSnapshot(String(data.reqId).slice(0, 64));
+      return;
+    }
+    if (topic.indexOf(base + '/h/') === 0) {
+      if (!data || !Array.isArray(data.msgs)) return;
+      var reqId = topic.slice((base + '/h/').length);
+      if (typeof data.n === 'number') snapSeen[reqId] = Math.max(snapSeen[reqId] || 0, data.n);
+      var added = 0;
+      data.msgs.forEach(function (m) {
+        if (!m || !m.id || !m.text) return;
+        m.id = String(m.id).slice(0, 80);
+        m.uid = String(m.uid || '').slice(0, 24);
+        m.name = clamp(m.name, 12) || '好友';
+        m.text = clamp(m.text, 40);
+        m.ts = Number(m.ts) || 0;
+        if (!m.text || !m.ts) return;
+        if (Date.now() - m.ts > KEEP_DAYS * 86400000) return;
+        if (!msgs.has(m.id)) added++;
+        msgs.set(m.id, m);
+      });
+      if (added > 0) renderMsgs();
+    }
+  }
+
+  // ====== 渲染 ======
+  function renderFriends() {
+    var box = $('friendList'); box.innerHTML = '';
+    var self = document.createElement('div'); self.className = 'friend';
+    self.innerHTML = '<div class="av">🧧</div><div class="f-info"><div class="f-name">管理员（我）</div><div class="f-sub">房间 ' + room + ' · 正在管理</div></div><div class="dot">在线</div>';
+    box.appendChild(self);
+    var others = [];
+    friends.forEach(function (f) { others.push(f); });
+    others.sort(function (a, b) { return (a.lastSeen || 0) - (b.lastSeen || 0); });
+    others.forEach(function (f) {
+      var row = document.createElement('div'); row.className = 'friend';
+      var av = document.createElement('div'); av.className = 'av'; av.textContent = f.emoji || '✨';
+      var info = document.createElement('div'); info.className = 'f-info';
+      var nm = document.createElement('div'); nm.className = 'f-name';
+      nm.textContent = f.name + (f.admin ? ' · 管理员' : '') + ' · ' + (f.plat === 'android' ? '安卓' : (f.plat === 'ios' ? '苹果' : '网页'));
+      var sub = document.createElement('div'); sub.className = 'f-sub';
+      var mins = Math.max(0, Math.floor((Date.now() - (f.joined || f.ts || Date.now())) / 60000));
+      sub.textContent = mins < 1 ? '刚刚加入房间' : '已在线 ' + mins + ' 分钟';
+      info.appendChild(nm); info.appendChild(sub);
+      var dot = document.createElement('div'); dot.className = 'dot'; dot.textContent = '在线';
+      row.appendChild(av); row.appendChild(info); row.appendChild(dot);
+      box.appendChild(row);
+    });
+    if (others.length === 0) {
+      var em = document.createElement('div'); em.className = 'empty'; em.textContent = '现在房间里只有管理员在线';
+      box.appendChild(em);
+    }
+    $('onlineCount').textContent = (others.length + 1) + ' 人';
+  }
+
+  function renderMsgs() {
+    var box = $('msgList'); box.innerHTML = '';
+    var arr = [];
+    msgs.forEach(function (m) { arr.push(m); });
+    arr.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+    arr.forEach(function (m) {
+      var row = document.createElement('div'); row.className = 'msg';
+      row.style.setProperty('--c', m.color || colorOf(m.uid));
+      var head = document.createElement('div'); head.className = 'm-head';
+      var nm = document.createElement('span'); nm.className = 'm-name';
+      nm.textContent = (m.emoji || '✨') + ' ' + (m.name || '好友') + (m.admin ? '（管理员）' : '');
+      var tm = document.createElement('span'); tm.className = 'm-time'; tm.textContent = fmtTime(m.ts || Date.now());
+      var del = document.createElement('button'); del.type = 'button'; del.className = 'm-del'; del.textContent = '✕ 删除'; del.title = '删除这条祝福';
+      del.addEventListener('click', function () { deleteMsg(m.id); });
+      head.appendChild(nm); head.appendChild(tm); head.appendChild(del);
+      var txt = document.createElement('div'); txt.className = 'm-text'; txt.textContent = m.text;
+      row.appendChild(head); row.appendChild(txt);
+      box.appendChild(row);
+    });
+    if (arr.length === 0) {
+      var em = document.createElement('div'); em.className = 'empty'; em.textContent = '公屏现在没有祝福';
+      box.appendChild(em);
+    }
+    $('msgCount').textContent = arr.length + ' 条';
+  }
+  function renderAll() { renderFriends(); renderMsgs(); }
+
+  // ====== 管理操作 ======
+  function deleteMsg(id) {
+    if (!client || !client.connected) { toast('还没连接上，稍等一下'); return; }
+    try { client.publish(base + '/b/' + id, '', { retain: true, qos: 0 }); } catch (e) {}
+    msgs.delete(id);
+    renderMsgs();
+    toast('已删除这条祝福');
+  }
+  function clearAll() {
+    if (!client || !client.connected) { toast('还没连接上，稍等一下'); return; }
+    if (msgs.size === 0) { toast('公屏已经是空的'); return; }
+    if (!clearArmed) {
+      clearArmed = true;
+      $('clearBtn').textContent = '再点一次确认清空（' + msgs.size + ' 条）';
+      clearTimer = setTimeout(function () { clearArmed = false; $('clearBtn').textContent = '清空公屏'; }, 3500);
+      return;
+    }
+    clearArmed = false;
+    if (clearTimer) clearTimeout(clearTimer);
+    $('clearBtn').textContent = '清空公屏';
+    var ids = [];
+    msgs.forEach(function (m, id) { ids.push(id); });
+    ids.forEach(function (id) {
+      try { client.publish(base + '/b/' + id, '', { retain: true, qos: 0 }); } catch (e) {}
+    });
+    msgs.clear();
+    renderMsgs();
+    toast('已清空 ' + ids.length + ' 条祝福');
+  }
+  function sendNotice() {
+    var input = $('noticeInput');
+    var text = clamp(input.value, 40);
+    if (!text) { toast('先写一条公告内容'); input.focus(); return; }
+    if (!client || !client.connected) { toast('还没连接上，稍等一下'); return; }
+    var now = Date.now();
+    var id = now.toString(36) + '_admin_' + Math.random().toString(36).slice(2, 6);
+    var msg = {
+      id: id, uid: me.uid, name: '管理员', emoji: '🧧', plat: 'web', admin: true,
+      text: text, color: '#ffd166', ts: now
+    };
+    client.publish(base + '/b/' + id, JSON.stringify(msg), { retain: true, qos: 0 });
+    input.value = '';
+    toast('公告已发布到公屏');
+  }
+
+  // ====== 初始化 ======
+  function init() {
+    var urlRoom = '';
+    try { urlRoom = new URLSearchParams(location.search).get('room') || ''; } catch (e) {}
+    $('roomInput').value = sanitizeRoom(urlRoom) || '2027';
+    $('loginBtn').addEventListener('click', login);
+    $('codeInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
+    $('logoutBtn').addEventListener('click', logout);
+    $('clearBtn').addEventListener('click', clearAll);
+    $('noticeBtn').addEventListener('click', sendNotice);
+    $('noticeInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendNotice(); });
+    window.addEventListener('pagehide', leavePresence);
+    window.addEventListener('pageshow', function (e) { if (e.persisted && client && client.connected) { pubPresence(); } });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
