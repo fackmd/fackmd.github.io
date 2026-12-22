@@ -54,6 +54,15 @@ h1 span{font-size:12px;color:#d8b3a3;font-weight:400;letter-spacing:0;display:bl
 .row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:130;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:max-content;max-width:92vw}
 .toast{background:rgba(28,6,10,.96);border:1px solid rgba(255,209,102,.42);color:#fff3df;padding:9px 16px;border-radius:999px;font-size:13px;box-shadow:0 8px 26px rgba(0,0,0,.4);max-width:92vw;text-align:center}
+.mctl{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chk{display:flex;align-items:center;gap:8px;font-size:12px;color:#e6c9b8;margin:6px 0 8px}
+.chk input{width:16px;height:16px;accent-color:#ffd166}
+.xns-section{font-size:11px;color:#d8b3a3;letter-spacing:1px;margin:8px 0 6px}
+.qrow{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);margin-bottom:6px;font-size:13px}
+.qrow .qidx{width:18px;text-align:center;color:#ffd166;font-size:11px;flex-shrink:0}
+.qrow b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qbtn{appearance:none;border:1px solid rgba(255,209,102,.3);background:rgba(255,255,255,.05);color:#ffe9c7;border-radius:8px;padding:4px 7px;font-size:11px;cursor:pointer;flex-shrink:0}
+.qbtn.act{border-color:rgba(255,209,102,.65);background:rgba(255,209,102,.18);color:#fff0c2}
 .hidden{display:none!important}
 </style>
 </head>
@@ -104,6 +113,29 @@ h1 span{font-size:12px;color:#d8b3a3;font-weight:400;letter-spacing:0;display:bl
       </div>
       <p class="hint">公告和普通祝福都会显示在同一个公屏里，最多 40 字。</p>
     </section>
+
+    <section class="card">
+      <h2>🎵 房间音乐控制 <span class="count" id="musicStatus">未开始</span></h2>
+      <div class="mctl">
+        <button id="mPrev" class="btn small" type="button">⏮ 上一首</button>
+        <button id="mNext" class="btn small" type="button">⏭ 下一首</button>
+        <button id="mPause" class="btn small" type="button">⏸ 暂停</button>
+        <button id="mStop" class="btn small danger" type="button">⏹ 停止</button>
+      </div>
+      <label class="chk"><input id="mAuto" type="checkbox" checked> 自动按顺序轮播（每首约 80 秒）</label>
+      <div class="xns-section">播放顺序（用 ↑ ↓ 调整；点「开始播放」让全房间一起听）</div>
+      <div id="mQueue"></div>
+      <div class="row-actions">
+        <button id="mStart" class="btn primary small" type="button">▶ 按这个顺序开始播放</button>
+      </div>
+      <p class="hint">你点歌后，房间里的用户页面会跟着播放同一首内置音乐（部分手机需要用户轻触一下页面才允许出声）。只控制 5 首内置音乐，不会动用户自己选的歌或试听。</p>
+    </section>
+
+    <section class="card">
+      <h2 style="color:#ffb3a8">🧨 强制解散房间</h2>
+      <p class="hint" style="margin-top:0">解散后：公屏会被清空，所有在线成员会看到「房间已解散」提示，并可一键进入一个新的随机房间（记得把新房间号重新发给好友）。</p>
+      <div class="row-actions"><button id="dissolveBtn" class="btn danger" type="button">强制解散房间</button></div>
+    </section>
   </div>
 </div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
@@ -137,6 +169,8 @@ var KEEP_DAYS = 7;
   var me = { uid: '', name: '管理员', emoji: '🧧', plat: 'web', admin: true };
   var friends = new Map(), msgs = new Map(), snapSeen = {};
   var joinedAt = Date.now(), clearArmed = false, clearTimer = null;
+  var TRACK_NAMES = ['特别的新年', '零点以前', '倒数 3-2-1', '雪落跨年夜', '烟花不散场'];
+  var musicQueue = [0, 1, 2, 3, 4], musicIdx = 0, dissolveArmed = false, dissolveTimer = null;
 
   function toast(msg) {
     var box = $('toasts'); if (!box) return;
@@ -176,6 +210,7 @@ var KEEP_DAYS = 7;
     $('consoleView').classList.remove('hidden');
     $('roomLabel').textContent = room;
     renderAll();
+    setMusicStatus('未开始');
     connect();
   }
   function logout() {
@@ -429,6 +464,81 @@ var KEEP_DAYS = 7;
     toast('公告已发布到公屏');
   }
 
+  // ====== 房间音乐控制 ======
+  function pubMusic(obj) {
+    if (!client || !client.connected) { toast('还没连接上，稍等一下'); return false; }
+    obj.ts = Date.now(); obj.by = 'admin';
+    try { client.publish(base + '/music', JSON.stringify(obj), { qos: 0 }); return true; } catch (e) { return false; }
+  }
+  function setMusicStatus(text) { var el = $('musicStatus'); if (el) el.textContent = text; }
+  function renderQueue() {
+    var box = $('mQueue'); if (!box) return;
+    box.innerHTML = '';
+    musicQueue.forEach(function (track, i) {
+      var row = document.createElement('div'); row.className = 'qrow';
+      var idx = document.createElement('span'); idx.className = 'qidx'; idx.textContent = (i + 1);
+      var b = document.createElement('b'); b.textContent = TRACK_NAMES[track] || ('曲目 ' + track);
+      row.appendChild(idx); row.appendChild(b);
+      function mk(label, title, fn, act) {
+        var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'qbtn' + (act ? ' act' : '');
+        bt.textContent = label; bt.title = title || label;
+        bt.addEventListener('click', function (ev) { ev.stopPropagation(); fn(); });
+        return bt;
+      }
+      row.appendChild(mk('↑', '上移', function () { if (i > 0) { var t = musicQueue[i - 1]; musicQueue[i - 1] = musicQueue[i]; musicQueue[i] = t; if (musicIdx === i) musicIdx = i - 1; else if (musicIdx === i - 1) musicIdx = i; renderQueue(); syncQueueIfPlaying(); } }));
+      row.appendChild(mk('↓', '下移', function () { if (i < musicQueue.length - 1) { var t = musicQueue[i + 1]; musicQueue[i + 1] = musicQueue[i]; musicQueue[i] = t; if (musicIdx === i) musicIdx = i + 1; else if (musicIdx === i + 1) musicIdx = i - 1; renderQueue(); syncQueueIfPlaying(); } }));
+      row.appendChild(mk('▶', '从这首开始播放', function () { musicIdx = i; startQueue(); }, false));
+      box.appendChild(row);
+    });
+  }
+  function startQueue() {
+    if (!pubMusic({ cmd: 'queue', order: musicQueue.slice(), index: musicIdx, auto: $('mAuto').checked })) return;
+    setMusicStatus('播放中：' + (TRACK_NAMES[musicQueue[musicIdx]] || ''));
+    toast('已让全房间开始播放：' + (TRACK_NAMES[musicQueue[musicIdx]] || ''));
+  }
+  function syncQueueIfPlaying() {
+    if (!client || !client.connected) return;
+    // 正在播放时调整顺序，也同步给对方（会从当前这首重新开始）
+    var st = $('musicStatus').textContent || '';
+    if (st.indexOf('播放中') === 0 || st.indexOf('已暂停') === 0) {
+      pubMusic({ cmd: 'queue', order: musicQueue.slice(), index: musicIdx, auto: $('mAuto').checked });
+    }
+  }
+  function musicStep(dir) {
+    if (!musicQueue.length) return;
+    musicIdx = (musicIdx + dir + musicQueue.length) % musicQueue.length;
+    startQueue();
+  }
+
+  // ====== 强制解散房间 ======
+  function dissolveRoom() {
+    if (!client || !client.connected) { toast('还没连接上，稍等一下'); return; }
+    var btn = $('dissolveBtn');
+    if (!dissolveArmed) {
+      dissolveArmed = true; btn.textContent = '再点一次确认解散（不可恢复）';
+      dissolveTimer = setTimeout(function () { dissolveArmed = false; btn.textContent = '强制解散房间'; }, 3500);
+      return;
+    }
+    dissolveArmed = false; if (dissolveTimer) clearTimeout(dissolveTimer);
+    btn.textContent = '强制解散房间';
+    // 先停音乐
+    pubMusic({ cmd: 'stop' });
+    // 清空公屏
+    var ids = [];
+    msgs.forEach(function (m, id) { ids.push(id); });
+    ids.forEach(function (id) { try { client.publish(base + '/b/' + id, '', { retain: true, qos: 0 }); } catch (e) {} });
+    msgs.clear(); renderMsgs();
+    // 广播解散（连发 3 次提高到达率）
+    var payload = JSON.stringify({ cmd: 'dissolve', ts: Date.now(), by: 'admin' });
+    var n = 0;
+    var iv = setInterval(function () {
+      try { if (client && client.connected) client.publish(base + '/room', payload, { qos: 0 }); } catch (e) {}
+      if (++n >= 3) clearInterval(iv);
+    }, 350);
+    toast('房间已解散，公屏已清空');
+    setTimeout(function () { logout(); }, 1300);
+  }
+
   // ====== 初始化 ======
   function init() {
     var urlRoom = '';
@@ -440,6 +550,17 @@ var KEEP_DAYS = 7;
     $('clearBtn').addEventListener('click', clearAll);
     $('noticeBtn').addEventListener('click', sendNotice);
     $('noticeInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendNotice(); });
+    renderQueue();
+    $('mStart').addEventListener('click', startQueue);
+    $('mPrev').addEventListener('click', function () { musicStep(-1); });
+    $('mNext').addEventListener('click', function () { musicStep(1); });
+    $('mPause').addEventListener('click', function () {
+      if (pubMusic({ cmd: 'pause' })) { setMusicStatus('已暂停：' + (TRACK_NAMES[musicQueue[musicIdx]] || '')); toast('已暂停房间音乐'); }
+    });
+    $('mStop').addEventListener('click', function () {
+      if (pubMusic({ cmd: 'stop' })) { setMusicStatus('未开始'); toast('已停止房间音乐'); }
+    });
+    $('dissolveBtn').addEventListener('click', dissolveRoom);
     window.addEventListener('pagehide', leavePresence);
     window.addEventListener('pageshow', function (e) { if (e.persisted && client && client.connected) { pubPresence(); } });
   }
