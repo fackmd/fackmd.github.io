@@ -63,6 +63,13 @@ h1 span{font-size:12px;color:#d8b3a3;font-weight:400;letter-spacing:0;display:bl
 .qrow b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qbtn{appearance:none;border:1px solid rgba(255,209,102,.3);background:rgba(255,255,255,.05);color:#ffe9c7;border-radius:8px;padding:4px 7px;font-size:11px;cursor:pointer;flex-shrink:0}
 .qbtn.act{border-color:rgba(255,209,102,.65);background:rgba(255,209,102,.18);color:#fff0c2}
+.rrow{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);margin-bottom:6px;flex-wrap:wrap}
+.rrow .rcode{font-weight:700;color:#ffe9c7;font-size:14px;letter-spacing:1px}
+.rtag{font-size:10px;padding:1px 7px;border-radius:999px;border:1px solid rgba(255,209,102,.3);color:#ffd166;background:rgba(255,209,102,.1)}
+.rtag.voice{border-color:rgba(74,222,128,.45);color:#a7f3c0;background:rgba(74,222,128,.1)}
+.rtag.off{border-color:rgba(255,255,255,.15);color:#b9a6a0;background:rgba(255,255,255,.04)}
+.rrow .rmeta{font-size:11px;color:#d8b3a3;flex:1;min-width:120px}
+.rrow .ractions{display:flex;gap:5px;flex-shrink:0}
 .hidden{display:none!important}
 </style>
 </head>
@@ -92,6 +99,12 @@ h1 span{font-size:12px;color:#d8b3a3;font-weight:400;letter-spacing:0;display:bl
       <div><b style="color:#ffe9c7">房间 <span id="roomLabel">2027</span></b><div style="font-size:11px;color:#d8b3a3;margin-top:2px">管理员在线时，普通用户会在在线列表里看到「管理员」</div></div>
       <div style="display:flex;align-items:center;gap:8px"><span id="connPill" class="status warn">连接中…</span><button id="logoutBtn" class="btn small" type="button">退出</button></div>
     </div>
+
+    <section class="card">
+      <h2>🏠 所有房间 <span class="count" id="roomsCount">0 个</span></h2>
+      <div id="roomList"></div>
+      <p class="hint">房间内成员每 12 秒自动登记一次（含是否开启语音、在线人数）；管理员浏览器会记住见过的房间。点「管理」可切换到该房间的公屏/音乐/成员；点两次「解散」可远程解散该房间。</p>
+    </section>
 
     <section class="card">
       <h2>🟢 在线成员 <span class="count" id="onlineCount">0 人</span></h2>
@@ -171,6 +184,11 @@ var KEEP_DAYS = 7;
   var joinedAt = Date.now(), clearArmed = false, clearTimer = null;
   var TRACK_NAMES = ['特别的新年', '零点以前', '倒数 3-2-1', '雪落跨年夜', '烟花不散场'];
   var musicQueue = [0, 1, 2, 3, 4], musicIdx = 0, dissolveArmed = false, dissolveTimer = null;
+  var REG_ROOT = TOPIC_ROOT + '/rooms';
+  var ROOMS_KEY = 'xn27_admin_rooms';
+  var rooms = {};
+  try { rooms = JSON.parse(localStorage.getItem(ROOMS_KEY) || '{}') || {}; } catch (e) { rooms = {}; }
+  var roomDissolveArmed = {}, roomDissolveTimers = {};
 
   function toast(msg) {
     var box = $('toasts'); if (!box) return;
@@ -240,7 +258,7 @@ var KEEP_DAYS = 7;
     c.on('connect', function () {
       if (c !== client) return;
       setConn('on');
-      c.subscribe([base + '/p/+', base + '/b/+', base + '/h/+', base + '/hi', base + '/sync'], { qos: 0 }, function () {
+      c.subscribe([base + '/p/+', base + '/b/+', base + '/h/+', base + '/hi', base + '/sync', REG_ROOT + '/+'], { qos: 0 }, function () {
         pubPresence();
         try {
           c.publish(base + '/hi', JSON.stringify({ uid: me.uid, ts: Date.now() }), { qos: 0 });
@@ -299,6 +317,11 @@ var KEEP_DAYS = 7;
     var text = payload ? payload.toString('utf8') : '';
     var data = null;
     if (text) { try { data = JSON.parse(text); } catch (e) { data = null; } }
+    if (!data) return;
+    if (topic.indexOf(REG_ROOT + '/') === 0) {
+      handleRegistry(topic.slice(REG_ROOT.length + 1), data);
+      return;
+    }
 
     if (topic.indexOf(base + '/p/') === 0) {
       if (!data || data.online === false) {
@@ -464,6 +487,119 @@ var KEEP_DAYS = 7;
     toast('公告已发布到公屏');
   }
 
+  // ====== 所有房间 ======
+  function saveRooms() { try { localStorage.setItem(ROOMS_KEY, JSON.stringify(rooms)); } catch (e) {} }
+  function handleRegistry(rk, data) {
+    var rc = sanitizeRoom(data.room || rk);
+    if (rc.length < 4) return;
+    var now = Date.now();
+    if (!rooms[rc]) rooms[rc] = { room: rc, created: now, members: {} };
+    var r = rooms[rc];
+    if (!r.members) r.members = {};
+    r.voice = !!data.voice;
+    r.lastSeen = Math.max(r.lastSeen || 0, Number(data.ts) || now);
+    r.lastName = clamp(data.name, 12) || r.lastName || '';
+    if (data.uid) r.members[String(data.uid).slice(0, 24)] = { name: clamp(data.name, 12) || '好友', ts: now };
+    saveRooms();
+    renderRooms();
+  }
+  function liveMembers(r) {
+    var now = Date.now(), n = 0;
+    Object.keys(r.members || {}).forEach(function (uid) { if (now - (r.members[uid].ts || 0) < 45000) n++; });
+    return n;
+  }
+  function renderRooms() {
+    var box = $('roomList'); if (!box) return;
+    box.innerHTML = '';
+    var now = Date.now();
+    var arr = [];
+    Object.keys(rooms).forEach(function (k) {
+      var r = rooms[k]; if (!r) return;
+      if (now - (r.lastSeen || 0) > 24 * 3600 * 1000) { delete rooms[k]; return; }
+      arr.push(r);
+    });
+    arr.sort(function (a, b) {
+      var ao = now - (a.lastSeen || 0) < 30000 ? 0 : 1, bo = now - (b.lastSeen || 0) < 30000 ? 0 : 1;
+      if (ao !== bo) return ao - bo;
+      return (b.lastSeen || 0) - (a.lastSeen || 0);
+    });
+    if (!arr.length) {
+      var em = document.createElement('div'); em.className = 'empty';
+      em.textContent = '还没有房间登记。用户打开网页进入房间后，最多 12 秒就会出现在这里。';
+      box.appendChild(em);
+    }
+    arr.forEach(function (r) {
+      var online = now - (r.lastSeen || 0) < 30000;
+      var cnt = online ? liveMembers(r) : 0;
+      var row = document.createElement('div'); row.className = 'rrow';
+      var code = document.createElement('span'); code.className = 'rcode'; code.textContent = r.room;
+      var tagOn = document.createElement('span'); tagOn.className = 'rtag ' + (online ? '' : 'off'); tagOn.textContent = online ? '在线' : '离线';
+      var tagV = document.createElement('span'); tagV.className = 'rtag ' + (r.voice ? 'voice' : ''); tagV.textContent = r.voice ? '🎙️ 语音房' : '无语音';
+      var meta = document.createElement('span'); meta.className = 'rmeta';
+      meta.textContent = (cnt ? cnt + ' 人在线 · ' : '') + '最近活跃 ' + (online ? '刚刚' : Math.max(1, Math.floor((now - (r.lastSeen || 0)) / 60000)) + ' 分钟前') + (r.lastName ? ' · ' + r.lastName : '');
+      var acts = document.createElement('span'); acts.className = 'ractions';
+      var mng = document.createElement('button'); mng.type = 'button'; mng.className = 'qbtn'; mng.textContent = '管理';
+      mng.addEventListener('click', function () { switchManagedRoom(r.room); });
+      var dis = document.createElement('button'); dis.type = 'button'; dis.className = 'qbtn' + (roomDissolveArmed[r.room] ? ' act' : '');
+      dis.textContent = roomDissolveArmed[r.room] ? '再点确认' : '解散';
+      dis.addEventListener('click', function () { dissolveOtherRoom(r.room); });
+      acts.appendChild(mng); acts.appendChild(dis);
+      row.appendChild(code); row.appendChild(tagOn); row.appendChild(tagV); row.appendChild(meta); row.appendChild(acts);
+      box.appendChild(row);
+    });
+    $('roomsCount').textContent = arr.length + ' 个';
+  }
+  function switchManagedRoom(code) {
+    code = sanitizeRoom(code);
+    if (!code) return;
+    if (code === room) { toast('已经在这个房间了'); return; }
+    leavePresence();
+    try { if (client) client.end(true); } catch (e) {}
+    client = null;
+    if (heartbeat) { clearInterval(heartbeat); heartbeat = null; }
+    if (prune) { clearInterval(prune); prune = null; }
+    friends.clear(); msgs.clear(); snapSeen = {};
+    room = code; base = TOPIC_ROOT + '/r/' + room;
+    me.uid = 'admin_' + room + '_' + Math.random().toString(36).slice(2, 6);
+    joinedAt = Date.now();
+    $('roomLabel').textContent = room;
+    renderAll(); setMusicStatus('未开始');
+    connect();
+    toast('已切换到房间 ' + room);
+  }
+  function dissolveOtherRoom(code) {
+    if (!client || !client.connected) { toast('还没连接上，稍等一下'); return; }
+    if (!roomDissolveArmed[code]) {
+      roomDissolveArmed[code] = true;
+      if (roomDissolveTimers[code]) clearTimeout(roomDissolveTimers[code]);
+      roomDissolveTimers[code] = setTimeout(function () { delete roomDissolveArmed[code]; renderRooms(); }, 3500);
+      renderRooms();
+      return;
+    }
+    delete roomDissolveArmed[code];
+    if (roomDissolveTimers[code]) clearTimeout(roomDissolveTimers[code]);
+    var targetBase = TOPIC_ROOT + '/r/' + code;
+    var payload = JSON.stringify({ cmd: 'dissolve', ts: Date.now(), by: 'admin' });
+    var n = 0;
+    var iv = setInterval(function () {
+      try { if (client && client.connected) client.publish(targetBase + '/room', payload, { qos: 0 }); } catch (e) {}
+      if (++n >= 3) clearInterval(iv);
+    }, 350);
+    try { client.publish(targetBase + '/music', JSON.stringify({ cmd: 'stop', ts: Date.now(), by: 'admin' }), { qos: 0 }); } catch (e) {}
+    if (rooms[code]) { delete rooms[code]; saveRooms(); }
+    if (code === room) {
+      var ids = [];
+      msgs.forEach(function (m, id) { ids.push(id); });
+      ids.forEach(function (id) { try { client.publish(base + '/b/' + id, '', { retain: true, qos: 0 }); } catch (e) {} });
+      msgs.clear(); renderMsgs();
+      toast('房间 ' + code + ' 已解散');
+      setTimeout(function () { logout(); }, 1200);
+    } else {
+      toast('已向房间 ' + code + ' 发送解散通知');
+    }
+    renderRooms();
+  }
+
   // ====== 房间音乐控制 ======
   function pubMusic(obj) {
     if (!client || !client.connected) { toast('还没连接上，稍等一下'); return false; }
@@ -561,6 +697,7 @@ var KEEP_DAYS = 7;
       if (pubMusic({ cmd: 'stop' })) { setMusicStatus('未开始'); toast('已停止房间音乐'); }
     });
     $('dissolveBtn').addEventListener('click', dissolveRoom);
+    renderRooms();
     window.addEventListener('pagehide', leavePresence);
     window.addEventListener('pageshow', function (e) { if (e.persisted && client && client.connected) { pubPresence(); } });
   }
