@@ -5,7 +5,7 @@
   if (window.__xnChartsLoaded) return;
   window.__xnChartsLoaded = true;
 
-  var ARTISTS = ['方大同', '陶喆', '周杰伦', '林俊杰', '陈奕迅', '王力宏', '邓紫棋', '孙燕姿', '五月天', '薛之谦', '李荣浩', '毛不易', '蔡依林', '王菲', '张学友', '莫文蔚'];
+  var ARTISTS = ['方大同', '颜人中', '陶喆', '周杰伦', '林俊杰', '陈奕迅', '王力宏', '邓紫棋', '孙燕姿', '五月天', '薛之谦', '李荣浩', '毛不易', '蔡依林', '王菲', '张学友', '莫文蔚'];
   var API = 'https://itunes.apple.com/search';
   var cache = {};
   var chartAudio = null, listEl = null, statusEl = null, chipsEl = null, qEl = null;
@@ -38,7 +38,9 @@
       '.xnc-search button{appearance:none;border:none;background:linear-gradient(135deg,#ffe08a,#ff9a3c);color:#4b0b0b;font-size:13px;font-weight:700;padding:0 15px;border-radius:999px;cursor:pointer}',
       '.xnc-status{font-size:11px;color:#d8b3a3;margin:2px 0 6px;line-height:1.5}',
       '.xnc-list{display:flex;flex-direction:column;gap:5px;max-height:250px;overflow-y:auto;padding-right:2px}',
-      '.xnc-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 8px;border-radius:11px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.045);color:#fff3df;cursor:pointer;appearance:none}',
+      '.xnc-row{display:flex;align-items:center;gap:4px}',
+      '.xnc-item{display:flex;align-items:center;gap:8px;flex:1;min-width:0;text-align:left;padding:6px 8px;border-radius:11px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.045);color:#fff3df;cursor:pointer;appearance:none}',
+      '.xnc-full{flex-shrink:0;font-size:10.5px;color:#ffd166;text-decoration:none;padding:6px 7px;border-radius:9px;border:1px solid rgba(255,209,102,.3);background:rgba(255,209,102,.08);white-space:nowrap}',
       '.xnc-item:active{background:rgba(255,209,102,.15)}',
       '.xnc-item.now{border-color:rgba(255,209,102,.6);background:rgba(255,209,102,.12)}',
       '.xnc-item img{width:34px;height:34px;border-radius:8px;flex-shrink:0;object-fit:cover;background:#2a0508}',
@@ -158,6 +160,7 @@
     }
     if (statusEl) statusEl.textContent = '「' + term + '」· 找到 ' + list.length + ' 首，点歌名试听 30 秒';
     list.forEach(function (t) {
+      var wrap = document.createElement('div'); wrap.className = 'xnc-row';
       var row = document.createElement('button');
       row.type = 'button'; row.className = 'xnc-item';
       var img = document.createElement('img');
@@ -172,7 +175,15 @@
       row.appendChild(img); row.appendChild(nm); row.appendChild(ic);
       row.title = t.previewUrl ? '播放 30 秒试听' : '暂无试听';
       row.addEventListener('click', function () { playPreview(t, row); });
-      listEl.appendChild(row);
+      wrap.appendChild(row);
+      if (t.trackViewUrl) {
+        var full = document.createElement('a');
+        full.className = 'xnc-full'; full.textContent = '完整版↗';
+        full.href = t.trackViewUrl; full.target = '_blank'; full.rel = 'noopener';
+        full.title = '在音乐 App 里听完整版';
+        wrap.appendChild(full);
+      }
+      listEl.appendChild(wrap);
     });
   }
 
@@ -205,7 +216,7 @@
       '<div class="xnc-search"><input id="xnc-q" type="text" placeholder="搜歌名 / 歌手，如：方大同 特别的人" autocomplete="off" enterkeyhint="search"><button type="button" id="xnc-go">搜</button></div>' +
       '<div class="xnc-status" id="xnc-status">点上面的歌手名字，加载 30 秒官方试听</div>' +
       '<div class="xnc-list" id="xnc-list"></div>' +
-      '<p class="xnc-note">试听为 Apple 官方提供的 30 秒片段，完整版请到 Apple Music / 音乐 App 收听；内置 5 首也全部是原创合成音乐。</p>';
+      '<p class="xnc-note">试听为 Apple 官方 30 秒片段；点每首歌右侧「完整版↗」去音乐 App 听全曲，或把手机里的完整歌曲用「从手机选歌」加进来播放。内置 5 首是原创合成音乐。</p>';
     var addLabel = panel.querySelector('.xnm-add');
     panel.insertBefore(box, addLabel || null);
 
