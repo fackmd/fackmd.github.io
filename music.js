@@ -146,6 +146,16 @@
     return AC;
   }
 
+  function resumeAC() {
+    if (!AC) return;
+    if (AC.state === 'suspended') {
+      try {
+        var p = AC.resume();
+        if (p && p.catch) p.catch(function () { toast('当前设备暂时无法播放声音'); });
+      } catch (e) { toast('当前设备暂时无法播放声音'); }
+    }
+  }
+
   // —— 音色 ——
   function ep(freq, t, dur, vel) {
     if (!AC) return;
@@ -537,7 +547,7 @@
     state.mode = 'synth'; state.synthIndex = idx; state.playing = true;
     curTrack = TRACKS[idx];
     stepIdx = 0;
-    if (ACx.state === 'suspended') { try { ACx.resume(); } catch (e) {} }
+    resumeAC();
     nextTime = ACx.currentTime + 0.06;
     timer = setInterval(scheduler, 25);
     scheduler();
@@ -569,7 +579,7 @@
       if (state.playing) {
         state.playing = false; stopSynthTimer();
       } else {
-        if (ACx.state === 'suspended') { try { ACx.resume(); } catch (e) {} }
+        resumeAC();
         state.playing = true;
         nextTime = ACx.currentTime + 0.05;
         timer = setInterval(scheduler, 25);
@@ -689,6 +699,9 @@
   function init() {
     if (!document.getElementById('toasts')) return;
     buildUI();
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && state.mode === 'synth' && state.playing) resumeAC();
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
