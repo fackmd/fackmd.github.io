@@ -115,7 +115,9 @@
     setText('obSub', editing ? '改个昵称或头像，好友会立刻看到。' : '取个昵称、挑个头像，屋里已经有人等你了。');
     setText('obTitle', editing ? '我的资料' : '欢迎进屋');
     var hint = document.querySelector('.side .card .hint');
-    if (hint && hint.textContent !== '把房间号发给朋友，人齐了，屋里才热闹。') hint.textContent = '把房间号发给朋友，人齐了，屋里才热闹。';
+    var pub = document.body.classList.contains('xn-public');
+    var hintText = pub ? '这是公开大厅，所有人都在这里。想只和好友玩，点右上角「房间」换个房间号。' : '把房间号发给朋友，人齐了，屋里才热闹。';
+    if (hint && hint.textContent !== hintText) hint.textContent = hintText;
     var rsub = document.querySelector('#roomModal .sub');
     if (rsub && rsub.textContent !== '把房间号告诉朋友，人齐了才热闹。换个房间，就是换一屋人。') rsub.textContent = '把房间号告诉朋友，人齐了才热闹。换个房间，就是换一屋人。';
   }
